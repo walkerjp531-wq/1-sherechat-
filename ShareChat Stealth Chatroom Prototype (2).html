@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ShareChat Stealth & Privacy Chatroom Prototype</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Devanagari', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Checkerboard pattern for Transparent Avatar Option */
+        .avatar-transparent-grid {
+            background-color: rgba(255, 255, 255, 0.08);
+            background-image: 
+                linear-gradient(45deg, rgba(255,255,255,0.18) 25%, transparent 25%), 
+                linear-gradient(-45deg, rgba(255,255,255,0.18) 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.18) 75%), 
+                linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.18) 75%);
+            background-size: 10px 10px;
+            background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+            backdrop-filter: blur(4px);
+        }
+
+        /* Speaking pulse ring animation */
+        @keyframes speakPulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 115, 0, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 115, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 115, 0, 0); }
+        }
+        .speaking-ring {
+            animation: speakPulse 1.6s infinite;
+        }
+
+        /* Floating Emoji Reaction Animation */
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.7) rotate(0deg); opacity: 0; }
+            15% { opacity: 1; transform: translateY(-20px) scale(1.1) rotate(-8deg); }
+            70% { opacity: 0.9; transform: translateY(-160px) scale(1) rotate(8deg); }
+            100% { transform: translateY(-240px) scale(0.8) rotate(-5deg); opacity: 0; }
+        }
+        .animate-float-emoji {
+            animation: floatUp 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Virtual Gift Burst Animation */
+        @keyframes giftZoom {
+            0% { transform: scale(0.2); opacity: 0; }
+            30% { transform: scale(1.15); opacity: 1; }
+            80% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0; }
+        }
+        .animate-gift-pop {
+            animation: giftZoom 2.6s ease-in-out forwards;
+        }
+
+        /* Slide Up Modal */
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 min-h-screen flex justify-center items-center font-sans text-white antialiased selection:bg-orange-500/30">
+
+    <!-- Mobile App Shell Container -->
+    <div id="app-shell" class="w-full max-w-[430px] h-[100dvh] sm:h-[850px] sm:max-h-[92vh] bg-slate-900 sm:rounded-[34px] sm:border-[8px] sm:border-slate-800 shadow-2xl flex flex-col overflow-hidden relative transition-colors duration-500">
+
+        <!-- ==================== SCREEN 1: LOBBY & PRIVACY ENTRY SETUP ==================== -->
+        <div id="lobby-screen" class="flex-1 flex flex-col overflow-y-auto no-scrollbar">
+            <!-- Top App Bar -->
+            <header class="p-4 bg-slate-900/95 border-b border-white/10 flex items-center justify-between sticky top-0 z-20 backdrop-blur-md">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-600 via-amber-500 to-pink-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
+                        <i data-lucide="ghost" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-base tracking-tight leading-none bg-gradient-to-r from-orange-400 to-pink-400 bg-clip-text text-transparent">ShareChat Stealth</h1>
+                        <span class="text-[10px] text-slate-400 font-medium block mt-0.5">Local Privacy & Ghost Mode Demo</span>
+                    </div>
+                </div>
+                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    SIMULATION
+                </span>
+            </header>
+
+            <div class="p-4 space-y-4">
+                <!-- IDENTITY & AVATAR PRIVACY CONFIG CARD -->
+                <section class="bg-slate-800/80 border border-white/10 rounded-3xl p-4 space-y-4 shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-orange-400"></i>
+                                Entry Identity & Photo Privacy
+                            </h2>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Chatroom join karne se pehle apni ID privacy set karein</p>
+                        </div>
+                    </div>
+
+                    <!-- 1. Ghost / Incognito Mode Toggle -->
+                    <div class="bg-slate-900/90 p-3 rounded-2xl border border-white/5 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div id="ghost-icon-box" class="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center transition">
+                                <i data-lucide="venetian-mask" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-white block">Ghost / Incognito Mode</span>
+                                <span id="ghost-mode-desc" class="text-[10px] text-purple-300">Active: Asli ID hide rahegi</span>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleGhostMode()" id="ghost-toggle-btn" class="w-12 h-6 rounded-full bg-purple-600 p-0.5 transition-colors relative">
+                            <span id="ghost-toggle-knob" class="w-5 h-5 rounded-full bg-white block transition-transform translate-x-6 shadow"></span>
+                        </button>
+                    </div>
+
+                    <!-- Alias / Custom Name Input -->
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="text-[11px] font-semibold text-slate-300 flex items-center justify-between">
+                            <span id="name-input-label">Hidden Alias Name (Room mein dikhne wala naam)</span>
+                            <button type="button" onclick="randomizeAlias()" class="text-orange-400 hover:underline text-[10px] font-bold flex items-center gap-1">
+                                <i data-lucide="shuffle" class="w-3 h-3"></i> Randomize
+                            </button>
+                        </label>
+                        <input id="user-display-name" type="text" value="Guest_Ghost_99" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-orange-500">
+                    </div>
+
+                    <!-- 2. Avatar Visibility / Transparent / White / Black Photo Selector -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-semibold text-slate-300">Profile Photo Mode (ID Add Hone Par Photo)</label>
+                            <span id="avatar-mode-badge" class="text-[10px] font-bold text-amber-400">Transparent Grid</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2">
+                            <!-- Option A: Real Photo -->
+                            <button type="button" onclick="setAvatarMode('real')" id="av-btn-real" class="av-option-btn p-2 rounded-2xl border border-white/10 bg-slate-900/70 flex flex-col items-center gap-1.5 transition hover:border-white/30">
+                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AaravDesi&backgroundColor=ffdfbf" alt="Real" class="w-9 h-9 rounded-full object-cover border border-white/20">
+                                <span class="text-[10px] font-semibold text-slate-300">Real Photo</span>
+                            </button>
+
+                            <!-- Option B: Transparent (No Photo) -->
+                            <button type="button" onclick="setAvatarMode('transparent')" id="av-btn-transparent" class="av-option-btn p-2 rounded-2xl border-2 border-orange-500 bg-orange-500/10 flex flex-col items-center gap-1.5 transition">
+                                <div class="w-9 h-9 rounded-full avatar-transparent-grid border border-dashed border-white/50 flex items-center justify-center">
+                                    <i data-lucide="eye-off" class="w-3.5 h-3.5 text-white/70"></i>
+                                </div>
+                                <span class="text-[10px] font-bold text-orange-300">Transparent</span>
+                            </button>
+
+                            <!-- Option C: Solid White Blank -->
+                            <button type="button" onclick="setAvatarMode('white')" id="av-btn-white" class="av-option-btn p-2 rounded-2xl border border-white/10 bg-slate-900/70 flex flex-col items-center gap-1.5 transition hover:border-white/30">
+                                <div class="w-9 h-9 rounded-full bg-white border border-slate-300 shadow-inner"></div>
+                                <span class="text-[10px] font-semibold text-slate-300">Solid White</span>
+                            </button>
+
+                            <!-- Option D: Solid Black Blank -->
+                            <button type="button" onclick="setAvatarMode('black')" id="av-btn-black" class="av-option-btn p-2 rounded-2xl border border-white/10 bg-slate-900/70 flex flex-col items-center gap-1.5 transition hover:border-white/30">
+                                <div class="w-9 h-9 rounded-full bg-black border border-white/30 shadow-inner"></div>
+                                <span class="text-[10px] font-semibold text-slate-300">Solid Black</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Preview Pill of How Others See You -->
+                    <div class="bg-slate-950/70 rounded-2xl p-2.5 border border-white/10 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div id="lobby-preview-avatar"></div>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span id="lobby-preview-name" class="text-xs font-extrabold text-white">Guest_Ghost_99</span>
+                                    <span id="lobby-preview-tag" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">HIDDEN ID</span>
+                                </div>
+                                <span class="text-[10px] text-slate-400">Aise aap dusre members ko dikhenge</span>
+                            </div>
+                        </div>
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                </section>
+
+                <!-- AVAILABLE SIMULATED CHATROOMS -->
+                <section class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Live Desi Chatrooms</h3>
+                        <span class="text-[11px] text-orange-400 font-semibold">Tap to Join Stealthily</span>
+                    </div>
+
+                    <div id="lobby-rooms-list" class="space-y-2.5">
+                        <!-- Rooms populated by JS -->
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 2: ACTIVE CHATROOM STAGE ==================== -->
+        <div id="chatroom-screen" class="hidden flex-1 flex flex-col h-full relative overflow-hidden">
+
+            <!-- Room Top Bar -->
+            <header id="room-header" class="px-3.5 py-3 bg-black/30 backdrop-blur-md border-b border-white/10 flex items-center justify-between z-20 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button onclick="leaveChatroom()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <h2 id="active-room-title" class="text-sm font-extrabold truncate leading-tight">Shayari & Midnight Adda</h2>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="active-room-online" class="text-[10px] text-white/70 font-medium">248 Online</span>
+                            <span id="active-stealth-pill" class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-purple-500/30 text-purple-200 border border-purple-400/30">👻 Ghost Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Theme Switcher, Participants Stealth View, Quick Photo Mask -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Theme Switcher Button -->
+                    <button onclick="cycleRoomTheme()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition" title="Change Room Theme">
+                        <i data-lucide="palette" class="w-4 h-4 text-amber-300"></i>
+                    </button>
+
+                    <!-- Live Participants & Stealth View Modal Trigger -->
+                    <button onclick="openParticipantsModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold transition">
+                        <i data-lucide="users" class="w-3.5 h-3.5 text-orange-400"></i>
+                        <span id="participants-count-badge">5</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- 4. AUDIO SEAT / MIC STAGE UI (TOP STAGE) -->
+            <section class="px-3 py-3 bg-black/20 border-b border-white/10 shrink-0">
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-white/60 flex items-center gap-1">
+                        <i data-lucide="radio" class="w-3 h-3 text-orange-400"></i> Live Audio Stage (4 Seats)
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <!-- Quick Photo Mask Switcher inside Room -->
+                        <button onclick="cycleAvatarModeInRoom()" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-amber-300 flex items-center gap-1 transition">
+                            <i data-lucide="eye-off" class="w-3 h-3"></i>
+                            <span id="room-photo-mode-label">Photo: Transparent</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 Circular Audio Seats Grid -->
+                <div id="audio-seats-grid" class="grid grid-cols-4 gap-2 text-center">
+                    <!-- Seats rendered dynamically via JS -->
+                </div>
+            </section>
+
+            <!-- CHAT MESSAGES FEED AREA -->
+            <div id="chat-messages-area" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 no-scrollbar relative">
+                <!-- Messages injected here -->
+            </div>
+
+            <!-- Floating Emoji & Gift Overlay Container -->
+            <div id="floating-effects-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-30"></div>
+
+            <!-- 6. REACTIONS & GIFTS STRIP -->
+            <div class="px-3 py-1.5 bg-black/25 border-t border-white/10 flex items-center justify-between gap-1 shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <button onclick="triggerFloatingEmoji('❤️')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center text-base transition">❤️</button>
+                    <button onclick="triggerFloatingEmoji('🔥')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center text-base transition">🔥</button>
+                    <button onclick="triggerFloatingEmoji('👏')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center text-base transition">👏</button>
+                    <button onclick="triggerFloatingEmoji('😂')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center text-base transition">😂</button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <!-- 5. Disappearing / Auto-Delete 10s Toggle -->
+                    <button type="button" onclick="toggleAutoDelete()" id="autodelete-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/10 text-slate-300 border border-white/10 transition">
+                        <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                        <span id="autodelete-label">10s Auto-Del: OFF</span>
+                    </button>
+
+                    <!-- Virtual Gift Button -->
+                    <button type="button" onclick="sendVirtualGift()" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-amber-500 to-pink-600 text-white shadow active:scale-95 transition">
+                        <i data-lucide="gift" class="w-3.5 h-3.5"></i> Gift
+                    </button>
+                </div>
+            </div>
+
+            <!-- BOTTOM MESSAGE INPUT & MIC CONTROLS -->
+            <form onsubmit="handleSendMessage(event)" class="p-2.5 bg-black/40 backdrop-blur-md border-t border-white/10 flex items-center gap-2 shrink-0">
+                <!-- Mic Mute/Unmute Toggle Button (Active when on stage) -->
+                <button type="button" onclick="toggleUserMic()" id="stage-mic-btn" class="w-9 h-9 rounded-full bg-white/10 text-slate-400 flex items-center justify-center shrink-0 transition" title="Mic Mute/Unmute">
+                    <i data-lucide="mic-off" class="w-4 h-4"></i>
+                </button>
+
+                <input id="chat-input" type="text" required placeholder="Ghost mode mein message likhein..." class="flex-1 bg-white/10 text-white placeholder-white/45 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500">
+
+                <button type="submit" class="w-9 h-9 rounded-full bg-gradient-to-r from-orange-500 to-pink-600 text-white flex items-center justify-center shrink-0 shadow-lg active:scale-90 transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- ==================== MODAL: LIVE PARTICIPANTS & STEALTH VIEW ==================== -->
+        <div id="participants-modal" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-end justify-center">
+            <div class="bg-slate-900 border-t border-white/15 w-full rounded-t-3xl p-4 max-h-[82%] flex flex-col animate-slide-up">
+                <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                            <i data-lucide="eye" class="w-4 h-4 text-orange-400"></i>
+                            Live Members & Stealth View
+                        </h3>
+                        <p class="text-[11px] text-slate-400">Dekhein baaki members ko aapki ID kaisi dikh rahi hai</p>
+                    </div>
+                    <button onclick="closeParticipantsModal()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Perspective Switcher: Normal View vs Masked/Stealth View -->
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl mt-3 border border-white/10">
+                    <button type="button" onclick="setPerspectiveView('stealth')" id="persp-btn-stealth" class="py-1.5 text-[11px] font-bold rounded-lg bg-purple-600 text-white transition">
+                        👻 Others' View (Masked)
+                    </button>
+                    <button type="button" onclick="setPerspectiveView('normal')" id="persp-btn-normal" class="py-1.5 text-[11px] font-bold rounded-lg text-slate-400 transition">
+                        👤 Your Real ID View
+                    </button>
+                </div>
+
+                <!-- Members List -->
+                <div id="participants-list-container" class="flex-1 overflow-y-auto space-y-2.5 mt-3 no-scrollbar pb-2">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST NOTIFICATION -->
+        <div id="toast-box" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-950/95 text-white text-[11px] font-bold px-3.5 py-2 rounded-full shadow-2xl border border-white/15 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-400"></i>
+            <span id="toast-text">Notification</span>
+        </div>
+
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // --- 1. APP STATE ---
+        const REAL_USER = {
+            name: 'Aarav_Sharma_PB',
+            realHandle: '@aarav_jalandhar_01',
+            realAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=AaravDesi&backgroundColor=ffdfbf'
+        };
+
+        const RANDOM_ALIASES = [
+            'Guest_Ghost_99',
+            'Shadow_Tiger_07',
+            'Anonymous_Shayar',
+            'Silent_Spectator_21',
+            'Incognito_Desi_X',
+            'Mystery_Voice_88'
+        ];
+
+        const ROOM_THEMES = [
+            { name: 'Midnight Dark', bgClass: 'bg-slate-900' },
+            { name: 'Royal Purple', bgClass: 'bg-gradient-to-b from-purple-950 via-indigo-950 to-slate-950' },
+            { name: 'Sunset Gold', bgClass: 'bg-gradient-to-b from-orange-950 via-rose-950 to-slate-950' }
+        ];
+
+        const SIMULATED_ROOMS = [
+            {
+                id: 'room-shayari',
+                title: 'Dil Se Shayari & Ghazal Night ✍️',
+                language: 'Hindi',
+                online: 248,
+                host: 'Priya_Host',
+                badge: 'Popular',
+                gradient: 'from-orange-500 to-pink-600'
+            },
+            {
+                id: 'room-punjabi',
+                title: 'Punjabi Munde & Kudiyan Adda 🔥',
+                language: 'Punjabi',
+                online: 412,
+                host: 'Gurpreet_PB',
+                badge: 'Trending',
+                gradient: 'from-amber-500 to-orange-600'
+            },
+            {
+                id: 'room-cricket',
+                title: 'Team India Cricket Fan Zone 🏏',
+                language: 'English',
+                online: 635,
+                host: 'CricRaj_18',
+                badge: 'Live Match',
+                gradient: 'from-blue-600 to-indigo-700'
+            }
+        ];
+
+        let state = {
+            ghostMode: true,
+            aliasName: 'Guest_Ghost_99',
+            avatarMode: 'transparent', // 'real' | 'transparent' | 'white' | 'black'
+            activeRoom: null,
+            themeIndex: 0,
+            autoDelete10s: false,
+            userOnSeatIndex: null, // null or 3 (4th seat)
+            userMicMuted: true,
+            perspectiveView: 'stealth', // 'stealth' | 'normal'
+            messages: [],
+            participants: [
+                { id: 'p1', name: 'Priya_Host', role: 'Host 🎤', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=PriyaHost', isBot: true },
+                { id: 'p2', name: 'Rohan_Delhi', role: 'Speaker', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=RohanD', isBot: true },
+                { id: 'p3', name: 'Simran_Kaur', role: 'Speaker', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=SimranK', isBot: true },
+                { id: 'p4', name: 'Kabir_Vibes', role: 'Listener', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=KabirV', isBot: true }
+            ]
+        };
+
+        // --- 2. INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderLobbyRooms();
+            updateLobbyPreview();
+            lucide.createIcons();
+        });
+
+        // --- 3. AVATAR RENDERER HELPER (SUPPORTS TRANSPARENT / WHITE / BLACK / REAL) ---
+        function getAvatarHTML(mode, sizeClass = 'w-10 h-10', realUrl = REAL_USER.realAvatar) {
+            if (mode === 'transparent') {
+                return `
+                    <div class="${sizeClass} rounded-full avatar-transparent-grid border border-dashed border-white/50 flex items-center justify-center shrink-0" title="Transparent Hidden Photo">
+                        <i data-lucide="ghost" class="w-4 h-4 text-white/60"></i>
+                    </div>
+                `;
+            }
+            if (mode === 'white') {
+                return `
+                    <div class="${sizeClass} rounded-full bg-white border-2 border-slate-300 shadow-inner shrink-0" title="Solid White Hidden Photo"></div>
+                `;
+            }
+            if (mode === 'black') {
+                return `
+                    <div class="${sizeClass} rounded-full bg-black border-2 border-white/25 shadow-inner shrink-0" title="Solid Black Hidden Photo"></div>
+                `;
+            }
+            // Real Photo
+            return `
+                <img src="${realUrl}" alt="Avatar" class="${sizeClass} rounded-full object-cover border border-white/25 bg-slate-800 shrink-0">
+            `;
+        }
+
+        // --- 4. LOBBY & PRIVACY SETTINGS ---
+        function toggleGhostMode() {
+            state.ghostMode = !state.ghostMode;
+            const btn = document.getElementById('ghost-toggle-btn');
+            const knob = document.getElementById('ghost-toggle-knob');
+            const desc = document.getElementById('ghost-mode-desc');
+            const label = document.getElementById('name-input-label');
+            const input = document.getElementById('user-display-name');
+
+            if (state.ghostMode) {
+                btn.classList.remove('bg-slate-700');
+                btn.classList.add('bg-purple-600');
+                knob.classList.add('translate-x-6');
+                desc.textContent = 'Active: Asli ID hide rahegi';
+                desc.className = 'text-[10px] text-purple-300';
+                label.textContent = 'Hidden Alias Name (Room mein dikhne wala naam)';
+                input.value = state.aliasName;
+                // Default to transparent photo when Ghost Mode turns ON
+                if (state.avatarMode === 'real') setAvatarMode('transparent');
+            } else {
+                btn.classList.remove('bg-purple-600');
+                btn.classList.add('bg-slate-700');
+                knob.classList.remove('translate-x-6');
+                desc.textContent = 'Off: Normal Test Profile dikhegi';
+                desc.className = 'text-[10px] text-slate-400';
+                label.textContent = 'Normal Profile Name';
+                input.value = REAL_USER.name;
+            }
+            updateLobbyPreview();
+        }
+
+        function randomizeAlias() {
+            const current = document.getElementById('user-display-name').value;
+            const filtered = RANDOM_ALIASES.filter(a => a !== current);
+            const pick = filtered[Math.floor(Math.random() * filtered.length)];
+            state.aliasName = pick;
+            document.getElementById('user-display-name').value = pick;
+            if (!state.ghostMode) toggleGhostMode();
+            updateLobbyPreview();
+        }
+
+        function setAvatarMode(mode) {
+            state.avatarMode = mode;
+
+            // Update button active borders
+            ['real', 'transparent', 'white', 'black'].forEach(m => {
+                const btn = document.getElementById(`av-btn-${m}`);
+                if (m === mode) {
+                    btn.className = 'av-option-btn p-2 rounded-2xl border-2 border-orange-500 bg-orange-500/15 flex flex-col items-center gap-1.5 transition';
+                } else {
+                    btn.className = 'av-option-btn p-2 rounded-2xl border border-white/10 bg-slate-900/70 flex flex-col items-center gap-1.5 transition hover:border-white/30';
+                }
+            });
+
+            const labels = {
+                real: 'Real Photo',
+                transparent: 'Transparent Grid',
+                white: 'Solid White Blank',
+                black: 'Solid Black Blank'
+            };
+            document.getElementById('avatar-mode-badge').textContent = labels[mode];
+            updateLobbyPreview();
+        }
+
+        document.getElementById('user-display-name').addEventListener('input', (e) => {
+            if (state.ghostMode) {
+                state.aliasName = e.target.value.trim() || 'Guest_Ghost_99';
+            }
+            updateLobbyPreview();
+        });
+
+        function updateLobbyPreview() {
+            const displayName = state.ghostMode
+                ? (document.getElementById('user-display-name').value.trim() || 'Guest_Ghost_99')
+                : REAL_USER.name;
+
+            document.getElementById('lobby-preview-avatar').innerHTML = getAvatarHTML(state.avatarMode, 'w-10 h-10');
+            document.getElementById('lobby-preview-name').textContent = displayName;
+
+            const tag = document.getElementById('lobby-preview-tag');
+            if (state.ghostMode) {
+                tag.textContent = 'HIDDEN ID';
+                tag.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30';
+            } else {
+                tag.textContent = 'PUBLIC ID';
+                tag.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            }
+            lucide.createIcons();
+        }
+
+        function renderLobbyRooms() {
+            const container = document.getElementById('lobby-rooms-list');
+            container.innerHTML = SIMULATED_ROOMS.map(room => `
+                <div class="bg-slate-800/75 hover:bg-slate-800 border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${room.gradient} flex items-center justify-center text-white shrink-0 shadow-md">
+                            <i data-lucide="mic" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-white/10 text-orange-300">${room.language}</span>
+                                <span class="text-[10px] text-emerald-400 font-semibold">• ${room.online} live</span>
+                            </div>
+                            <h4 class="text-xs font-extrabold text-white truncate mt-1">${room.title}</h4>
+                            <p class="text-[10px] text-slate-400 mt-0.5">Host: ${room.host}</p>
+                        </div>
+                    </div>
+                    <button onclick="enterChatroom('${room.id}')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-pink-600 hover:opacity-95 active:scale-95 text-white text-xs font-extrabold shadow-md shrink-0 transition">
+                        Join
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- 5. ENTERING & LEAVING CHATROOM ---
+        function enterChatroom(roomId) {
+            const room = SIMULATED_ROOMS.find(r => r.id === roomId);
+            if (!room) return;
+
+            state.activeRoom = room;
+            state.userOnSeatIndex = null;
+            state.userMicMuted = true;
+
+            const activeName = state.ghostMode
+                ? (document.getElementById('user-display-name').value.trim() || 'Guest_Ghost_99')
+                : REAL_USER.name;
+
+            // Update Room Header
+            document.getElementById('active-room-title').textContent = room.title;
+            document.getElementById('active-room-online').textContent = `${room.online + 1} Online`;
+
+            const stealthPill = document.getElementById('active-stealth-pill');
+            if (state.ghostMode) {
+                stealthPill.textContent = `👻 Ghost: ${activeName}`;
+                stealthPill.className = 'text-[9px] font-bold px-1.5 py-0.2 rounded bg-purple-500/30 text-purple-200 border border-purple-400/30';
+            } else {
+                stealthPill.textContent = `👤 Public: ${activeName}`;
+                stealthPill.className = 'text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400/30';
+            }
+
+            updateRoomPhotoLabel();
+
+            // Initial simulated welcome messages
+            state.messages = [
+                {
+                    id: 'sys-1',
+                    type: 'system',
+                    text: state.ghostMode
+                        ? `🔒 Aap Stealth Mode mein "${activeName}" (${state.avatarMode} photo) ke roop mein enter hue hain. Aapki asli ID hidden hai.`
+                        : `👋 Aap apni normal profile "${activeName}" ke saath room mein enter hue hain.`
+                },
+                {
+                    id: 'm-1',
+                    type: 'chat',
+                    sender: room.host,
+                    avatarMode: 'real',
+                    avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=PriyaHost',
+                    isMe: false,
+                    text: 'Swagat hai sabhi doston ka! Aaj ka topic hai: Dil ki shayari aur masti ❤️🎙️'
+                },
+                {
+                    id: 'm-2',
+                    type: 'chat',
+                    sender: 'Rohan_Delhi',
+                    avatarMode: 'real',
+                    avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=RohanD',
+                    isMe: false,
+                    text: 'Kya baat hai! Koi naya member aaya hai abhi ghost mode mein 👀🔥'
+                }
+            ];
+
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('chatroom-screen').classList.remove('hidden');
+
+            renderAudioSeats();
+            renderMessages();
+            lucide.createIcons();
+        }
+
+        function leaveChatroom() {
+            state.activeRoom = null;
+            document.getElementById('chatroom-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            updateLobbyPreview();
+        }
+
+        // --- 6. AUDIO STAGE SEATS & MIC CONTROLS ---
+        function renderAudioSeats() {
+            const grid = document.getElementById('audio-seats-grid');
+            const activeName = state.ghostMode ? state.aliasName : REAL_USER.name;
+
+            const seats = [
+                { name: 'Priya_Host', role: 'Host', mode: 'real', url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=PriyaHost', speaking: true, muted: false },
+                { name: 'Rohan_Delhi', role: 'Seat 2', mode: 'real', url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=RohanD', speaking: false, muted: false },
+                { name: 'Simran_Kaur', role: 'Seat 3', mode: 'real', url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=SimranK', speaking: false, muted: true },
+                state.userOnSeatIndex === 3
+                    ? { name: activeName, role: 'You', mode: state.avatarMode, url: REAL_USER.realAvatar, speaking: !state.userMicMuted, muted: state.userMicMuted, isUserSeat: true }
+                    : { empty: true }
+            ];
+
+            grid.innerHTML = seats.map((seat, idx) => {
+                if (seat.empty) {
+                    return `
+                        <button type="button" onclick="takeAudioSeat()" class="flex flex-col items-center group">
+                            <div class="w-12 h-12 rounded-full border-2 border-dashed border-white/25 group-hover:border-orange-400 bg-white/5 flex items-center justify-center transition">
+                                <i data-lucide="plus" class="w-4 h-4 text-white/50 group-hover:text-orange-400"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-orange-300 mt-1">Take Seat</span>
+                        </button>
+                    `;
+                }
+
+                return `
+                    <div class="flex flex-col items-center relative">
+                        <div class="relative rounded-full p-0.5 ${seat.speaking ? 'ring-2 ring-orange-500 speaking-ring' : 'ring-1 ring-white/20'}">
+                            ${getAvatarHTML(seat.mode, 'w-11 h-11', seat.url)}
+                            <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full ${seat.muted ? 'bg-rose-600' : 'bg-emerald-500'} border border-slate-900 flex items-center justify-center">
+                                <i data-lucide="${seat.muted ? 'mic-off' : 'mic'}" class="w-2.5 h-2.5 text-white"></i>
+                            </span>
+                        </div>
+                        <span class="text-[10px] font-bold text-white truncate w-full mt-1">${seat.name}</span>
+                        ${seat.isUserSeat ? `<button type="button" onclick="leaveAudioSeat()" class="text-[9px] text-rose-400 hover:underline">Leave Seat</button>` : `<span class="text-[9px] text-white/50">${seat.role}</span>`}
+                    </div>
+                `;
+            }).join('');
+
+            // Update Bottom Mic Button State
+            const micBtn = document.getElementById('stage-mic-btn');
+            if (state.userOnSeatIndex === 3) {
+                if (state.userMicMuted) {
+                    micBtn.className = 'w-9 h-9 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/40 flex items-center justify-center shrink-0 transition';
+                    micBtn.innerHTML = '<i data-lucide="mic-off" class="w-4 h-4"></i>';
+                } else {
+                    micBtn.className = 'w-9 h-9 rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 flex items-center justify-center shrink-0 transition';
+                    micBtn.innerHTML = '<i data-lucide="mic" class="w-4 h-4"></i>';
+                }
+            } else {
+                micBtn.className = 'w-9 h-9 rounded-full bg-white/10 text-slate-500 flex items-center justify-center shrink-0 transition';
+                micBtn.innerHTML = '<i data-lucide="mic-off" class="w-4 h-4"></i>';
+            }
+
+            lucide.createIcons();
+        }
+
+        function takeAudioSeat() {
+            state.userOnSeatIndex = 3;
+            state.userMicMuted = false;
+            renderAudioSeats();
+            showToast('🎙️ Aap Seat #4 par aa gaye hain (Stealth Photo Active)');
+        }
+
+        function leaveAudioSeat() {
+            state.userOnSeatIndex = null;
+            state.userMicMuted = true;
+            renderAudioSeats();
+            showToast('Seat chhod di gayi');
+        }
+
+        function toggleUserMic() {
+            if (state.userOnSeatIndex === null) {
+                showToast('Pehle upar "+ Take Seat" par click karein!');
+                return;
+            }
+            state.userMicMuted = !state.userMicMuted;
+            renderAudioSeats();
+            showToast(state.userMicMuted ? '🔇 Mic Muted' : '🎙️ Mic Unmuted (Speaking...)');
+        }
+
+        // Quick Cycle Photo Mode Inside Chatroom (Transparent -> White -> Black -> Real)
+        function cycleAvatarModeInRoom() {
+            const order = ['transparent', 'white', 'black', 'real'];
+            const nextIdx = (order.indexOf(state.avatarMode) + 1) % order.length;
+            setAvatarMode(order[nextIdx]);
+            updateRoomPhotoLabel();
+            renderAudioSeats();
+            renderMessages();
+            showToast(`Photo Mode: ${order[nextIdx].toUpperCase()}`);
+        }
+
+        function updateRoomPhotoLabel() {
+            const map = {
+                transparent: 'Photo: Transparent',
+                white: 'Photo: White',
+                black: 'Photo: Black',
+                real: 'Photo: Real'
+            };
+            document.getElementById('room-photo-mode-label').textContent = map[state.avatarMode];
+        }
+
+        // --- 7. CHAT MESSAGES & 10-SECOND AUTO-DELETE ---
+        function toggleAutoDelete() {
+            state.autoDelete10s = !state.autoDelete10s;
+            const btn = document.getElementById('autodelete-btn');
+            const label = document.getElementById('autodelete-label');
+
+            if (state.autoDelete10s) {
+                btn.className = 'flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition';
+                label.textContent = '10s Auto-Del: ON';
+                showToast('⏳ Disappearing Messages ON (10s mein delete honge)');
+            } else {
+                btn.className = 'flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/10 text-slate-300 border border-white/10 transition';
+                label.textContent = '10s Auto-Del: OFF';
+                showToast('Disappearing Messages OFF');
+            }
+        }
+
+        function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const activeName = state.ghostMode ? state.aliasName : REAL_USER.name;
+            const msgId = 'msg-' + Date.now();
+            const isDisappearing = state.autoDelete10s;
+
+            const newMsg = {
+                id: msgId,
+                type: 'chat',
+                sender: activeName,
+                avatarMode: state.avatarMode,
+                avatarUrl: REAL_USER.realAvatar,
+                isMe: true,
+                isGhost: state.ghostMode,
+                text: text,
+                expiresAt: isDisappearing ? Date.now() + 10000 : null
+            };
+
+            state.messages.push(newMsg);
+            input.value = '';
+            renderMessages();
+
+            // Schedule 10-second auto-delete if enabled
+            if (isDisappearing) {
+                const interval = setInterval(() => {
+                    const el = document.getElementById(`timer-${msgId}`);
+                    if (!el) {
+                        clearInterval(interval);
+                        return;
+                    }
+                    const rem = Math.max(0, Math.ceil((newMsg.expiresAt - Date.now()) / 1000));
+                    el.textContent = `${rem}s`;
+                    if (rem <= 0) {
+                        clearInterval(interval);
+                    }
+                }, 500);
+
+                setTimeout(() => {
+                    state.messages = state.messages.filter(m => m.id !== msgId);
+                    renderMessages();
+                }, 10000);
+            }
+
+            // Simulated Bot Reply
+            setTimeout(() => {
+                if (!state.activeRoom) return;
+                const replies = [
+                    `Wah ${activeName}! Kya baat kahi hai 🔥`,
+                    `Bilkul sahi! Waise aapka avatar ekdum stealth lag raha hai 👀`,
+                    `Irshad irshad! Ek aur shayari ho jaye ❤️`
+                ];
+                state.messages.push({
+                    id: 'bot-' + Date.now(),
+                    type: 'chat',
+                    sender: state.activeRoom.host,
+                    avatarMode: 'real',
+                    avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=PriyaHost',
+                    isMe: false,
+                    text: replies[Math.floor(Math.random() * replies.length)]
+                });
+                renderMessages();
+            }, 1300);
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('chat-messages-area');
+            const activeName = state.ghostMode ? state.aliasName : REAL_USER.name;
+
+            container.innerHTML = state.messages.map(m => {
+                if (m.type === 'system') {
+                    return `
+                        <div class="bg-white/10 border border-white/10 rounded-2xl px-3 py-2 text-[11px] text-center text-amber-200 leading-relaxed">
+                            ${escapeHTML(m.text)}
+                        </div>
+                    `;
+                }
+
+                // Sync user's latest avatarMode and name on their own messages
+                const displaySender = m.isMe ? activeName : m.sender;
+                const displayAvatarMode = m.isMe ? state.avatarMode : m.avatarMode;
+                const remSec = m.expiresAt ? Math.max(1, Math.ceil((m.expiresAt - Date.now()) / 1000)) : null;
+
+                return `
+                    <div class="flex items-start gap-2 ${m.isMe ? 'flex-row-reverse' : ''}">
+                        ${getAvatarHTML(displayAvatarMode, 'w-8 h-8', m.avatarUrl)}
+                        <div class="max-w-[76%] flex flex-col ${m.isMe ? 'items-end' : 'items-start'}">
+                            <div class="flex items-center gap-1.5 mb-0.5 px-1">
+                                <span class="text-[10px] font-bold ${m.isMe ? 'text-orange-300' : 'text-slate-300'}">${escapeHTML(displaySender)}</span>
+                                ${m.isMe && state.ghostMode ? '<span class="text-[8px] px-1 rounded bg-purple-500/30 text-purple-200 font-bold">GHOST</span>' : ''}
+                                ${remSec !== null ? `<span id="timer-${m.id}" class="text-[9px] font-extrabold text-amber-400 flex items-center gap-0.5">⏳ ${remSec}s</span>` : ''}
+                            </div>
+                            <div class="px-3.5 py-2 rounded-2xl text-xs leading-relaxed shadow-sm ${
+                                m.isMe
+                                    ? 'bg-gradient-to-r from-orange-500 to-pink-600 text-white rounded-tr-sm'
+                                    : 'bg-white/10 backdrop-blur-sm text-white border border-white/10 rounded-tl-sm'
+                            }">
+                                ${escapeHTML(m.text)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+            lucide.createIcons();
+        }
+
+        // --- 8. LIVE PARTICIPANTS & STEALTH VIEW MODAL ---
+        function openParticipantsModal() {
+            renderParticipantsList();
+            document.getElementById('participants-modal').classList.remove('hidden');
+        }
+
+        function closeParticipantsModal() {
+            document.getElementById('participants-modal').classList.add('hidden');
+        }
+
+        function setPerspectiveView(view) {
+            state.perspectiveView = view;
+            const stealthBtn = document.getElementById('persp-btn-stealth');
+            const normalBtn = document.getElementById('persp-btn-normal');
+
+            if (view === 'stealth') {
+                stealthBtn.className = 'py-1.5 text-[11px] font-bold rounded-lg bg-purple-600 text-white transition';
+                normalBtn.className = 'py-1.5 text-[11px] font-bold rounded-lg text-slate-400 transition';
+            } else {
+                normalBtn.className = 'py-1.5 text-[11px] font-bold rounded-lg bg-emerald-600 text-white transition';
+                stealthBtn.className = 'py-1.5 text-[11px] font-bold rounded-lg text-slate-400 transition';
+            }
+            renderParticipantsList();
+        }
+
+        function renderParticipantsList() {
+            const container = document.getElementById('participants-list-container');
+            const isMaskedView = state.perspectiveView === 'stealth';
+
+            const userRow = isMaskedView
+                ? {
+                    name: state.ghostMode ? state.aliasName : REAL_USER.name,
+                    sub: state.ghostMode ? `Masked ID • Photo: ${state.avatarMode.toUpperCase()}` : 'Public Profile',
+                    avatarMode: state.avatarMode,
+                    badge: state.ghostMode ? 'HIDDEN TO OTHERS' : 'VISIBLE'
+                }
+                : {
+                    name: REAL_USER.name,
+                    sub: `${REAL_USER.realHandle} (Your Private Real Account)`,
+                    avatarMode: 'real',
+                    badge: 'ONLY YOU SEE THIS'
+                };
+
+            let html = `
+                <div class="p-3 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        ${getAvatarHTML(userRow.avatarMode, 'w-10 h-10', REAL_USER.realAvatar)}
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-extrabold text-white">${escapeHTML(userRow.name)} (You)</span>
+                            </div>
+                            <span class="text-[10px] text-purple-200 block">${userRow.sub}</span>
+                        </div>
+                    </div>
+                    <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-purple-600 text-white">${userRow.badge}</span>
+                </div>
+            `;
+
+            html += state.participants.map(p => `
+                <div class="p-2.5 rounded-2xl bg-slate-800/70 border border-white/5 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        ${getAvatarHTML('real', 'w-9 h-9', p.avatar)}
+                        <div>
+                            <span class="text-xs font-bold text-white block">${p.name}</span>
+                            <span class="text-[10px] text-slate-400">${p.role}</span>
+                        </div>
+                    </div>
+                    <span class="text-[10px] text-emerald-400 font-semibold">Online</span>
+                </div>
+            `).join('');
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        // --- 9. ROOM THEMES, FLOATING REACTIONS & GIFTS ---
+        function cycleRoomTheme() {
+            const shell = document.getElementById('app-shell');
+            // Remove old theme classes
+            ROOM_THEMES.forEach(t => {
+                t.bgClass.split(' ').forEach(cls => shell.classList.remove(cls));
+            });
+
+            state.themeIndex = (state.themeIndex + 1) % ROOM_THEMES.length;
+            const nextTheme = ROOM_THEMES[state.themeIndex];
+            nextTheme.bgClass.split(' ').forEach(cls => shell.classList.add(cls));
+
+            showToast(`🎨 Theme: ${nextTheme.name}`);
+        }
+
+        function triggerFloatingEmoji(emoji) {
+            const layer = document.getElementById('floating-effects-layer');
+            const el = document.createElement('div');
+            const randomLeft = 15 + Math.floor(Math.random() * 70);
+            el.className = 'absolute bottom-16 text-3xl animate-float-emoji select-none';
+            el.style.left = `${randomLeft}%`;
+            el.textContent = emoji;
+            layer.appendChild(el);
+            setTimeout(() => el.remove(), 2200);
+        }
+
+        function sendVirtualGift() {
+            const layer = document.getElementById('floating-effects-layer');
+            const activeName = state.ghostMode ? state.aliasName : REAL_USER.name;
+
+            const giftBox = document.createElement('div');
+            giftBox.className = 'absolute inset-0 flex flex-col items-center justify-center animate-gift-pop pointer-events-none';
+            giftBox.innerHTML = `
+                <div class="bg-slate-950/90 border-2 border-amber-400/70 rounded-3xl px-6 py-4 text-center shadow-2xl">
+                    <div class="text-5xl mb-1">👑</div>
+                    <span class="text-xs font-extrabold text-amber-300 block">Royal Taj Gift Sent!</span>
+                    <span class="text-[10px] text-white/80">From: ${escapeHTML(activeName)}</span>
+                </div>
+            `;
+            layer.appendChild(giftBox);
+            setTimeout(() => giftBox.remove(), 2600);
+
+            // Also log gift announcement in chat
+            state.messages.push({
+                id: 'gift-' + Date.now(),
+                type: 'system',
+                text: `🎁 ${activeName} ne Host ko "Royal Taj 👑" gift bheja!`
+            });
+            renderMessages();
+        }
+
+        // --- 10. HELPERS ---
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
